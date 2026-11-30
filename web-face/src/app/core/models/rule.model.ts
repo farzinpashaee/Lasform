@@ -39,8 +39,9 @@ export interface RuleAction {
 
 /**
  * A device-event automation: fires actions when an incoming Event from triggerType (a specific
- * device, or every device in a category) matches conditions. Deliberately a fixed, linear
- * pipeline (trigger -> one conditions group -> actions), not an arbitrary branching workflow.
+ * device, every device in a category, or every device carrying a given tag) matches conditions.
+ * Deliberately a fixed, linear pipeline (trigger -> one conditions group -> actions), not an
+ * arbitrary branching workflow.
  */
 export interface Rule extends Auditable {
   id?: string;
@@ -54,6 +55,9 @@ export interface Rule extends Auditable {
   triggerDeviceId?: string;
   /** Category#id this rule applies to — set when triggerType === 'CATEGORY'. */
   triggerCategoryId?: string;
+  /** Device#tags value this rule applies to — set when triggerType === 'TAG'; matches any device
+   *  whose tags include this value. */
+  triggerTag?: string;
   conditions: RuleConditionGroup;
   actions: RuleAction[];
   version?: number;

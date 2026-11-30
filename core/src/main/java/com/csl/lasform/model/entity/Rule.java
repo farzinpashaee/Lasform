@@ -27,7 +27,8 @@ import lombok.experimental.SuperBuilder;
 
 /**
  * A device-event automation: fires {@link #actions} when an incoming Event from {@link #triggerType}
- * (a specific device, or every device in a category) matches {@link #conditions} — see
+ * (a specific device, every device in a category, or every device carrying a given tag) matches
+ * {@link #conditions} — see
  * EventIngestionService#syncDeviceState for where this gets evaluated.
  *
  * <p>Deliberately a fixed, linear pipeline (trigger -&gt; one conditions group -&gt; actions), not an
@@ -45,7 +46,8 @@ import lombok.experimental.SuperBuilder;
 @Document(collection = "rules")
 @CompoundIndexes({
         @CompoundIndex(name = "trigger_device_idx", def = "{'enabled': 1, 'triggerType': 1, 'triggerDeviceId': 1}"),
-        @CompoundIndex(name = "trigger_category_idx", def = "{'enabled': 1, 'triggerType': 1, 'triggerCategoryId': 1}")
+        @CompoundIndex(name = "trigger_category_idx", def = "{'enabled': 1, 'triggerType': 1, 'triggerCategoryId': 1}"),
+        @CompoundIndex(name = "trigger_tag_idx", def = "{'enabled': 1, 'triggerType': 1, 'triggerTag': 1}")
 })
 public class Rule extends Auditable implements Identifiable {
 
@@ -74,6 +76,10 @@ public class Rule extends Auditable implements Identifiable {
 
     /** Category#id this rule applies to — set when triggerType == CATEGORY, otherwise null. */
     private String triggerCategoryId;
+
+    /** Device#tags value this rule applies to — set when triggerType == TAG, otherwise null;
+     *  matches any device whose tags include this value. */
+    private String triggerTag;
 
     @Valid
     @NotNull(message = "{validation.rule.conditions.required}")

@@ -2,9 +2,15 @@ $radius: 8px;
 
 .editor-header {
   display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.title-row {
+  display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 8px;
 }
 
 .header-spacer {
@@ -130,21 +136,23 @@ $radius: 8px;
   }
 }
 
-.icon-action-button {
+// Mirrors the device-detail-page's own back-link exactly, just inline in this header row instead
+// of sitting alone above the title.
+.back-link {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border: 1px solid var(--border, #e8eaed);
-  border-radius: 4px;
-  background: var(--surface, #fff);
-  color: var(--text-primary, #202124);
-  cursor: pointer;
+  gap: 6px;
+  flex: 0 0 auto;
+  color: var(--text-secondary, #5f6368);
+  font-size: 14px;
+  text-decoration: none;
+
+  .material-symbols-outlined {
+    font-size: 18px;
+  }
 
   &:hover {
-    color: var(--accent, #da5050);
-    background: var(--accent-bg, #fbeaea);
+    color: var(--text-primary, #202124);
   }
 }
 
@@ -166,34 +174,47 @@ $radius: 8px;
   gap: 24px;
 }
 
+// Wraps .canvas (the scrollable surface) and .add-menu-wrapper as siblings, specifically so that
+// button can sit outside the scrolling element — position: absolute against *this* instead of
+// .canvas means it stays fixed in the same corner of the viewport no matter how far .canvas itself
+// has been scrolled, rather than scrolling away with the canvas content like any other child of it
+// would.
+.canvas-wrapper {
+  position: relative;
+  flex: 1 1 auto;
+}
+
 // A large, scrollable, dot-gridded surface (n8n-style) that nodes float freely on — the canvas
 // itself doesn't grow with its content since nodes are absolutely positioned, so it's given a
 // generous fixed size with its own scrollbars instead.
 .canvas {
   position: relative;
-  flex: 1 1 auto;
-  height: 640px;
+  width: 100%;
+  // Fills down toward the bottom of the viewport instead of a short fixed height that strands a
+  // lot of empty page below it — the subtraction accounts for the shell header, the page's own
+  // padding, and the header/description rows above the canvas, leaving a margin at the bottom to
+  // roughly match the page's own top padding.
+  height: calc(100vh - 300px);
+  min-height: 420px;
   overflow: auto;
   border: 1px solid var(--border, #e8eaed);
   border-radius: $radius;
-  background-color: var(--hover, #f1f3f4);
-  background-image:
-    radial-gradient(var(--border, #cfd2d6) 1px, transparent 1px),
-    radial-gradient(var(--border, #cfd2d6) 1px, transparent 1px);
+  // A sparse, barely-there dot grid on a near-white surface (not --hover's visible gray) — one dot
+  // per 24px cell, light enough to read as texture rather than a pattern.
+  background-color: var(--surface, #fff);
+  background-image: radial-gradient(var(--border, #e3e5e8) 1px, transparent 1px);
   background-size: 24px 24px;
-  background-position:
-    0 0,
-    12px 12px;
 }
 
-// Sized larger than the visible viewport so there's room to drag a node anywhere and still have
-// the canvas scroll to follow it, rather than clipping at the edge.
+// Sized larger than the visible viewport so there's room to drag a node anywhere — and, since the
+// pipeline now grows left-to-right, room for a long chain of steps — and still have the canvas
+// scroll to follow it, rather than clipping at the edge.
 .edges-layer {
   position: absolute;
   top: 0;
   left: 0;
-  width: 1400px;
-  height: 1000px;
+  width: 2400px;
+  height: 500px;
   pointer-events: none;
 
   path {
@@ -359,11 +380,15 @@ $radius: 8px;
 
 // --- add menus (top-right dropdown + right-click canvas menu) ---
 
+// Positioned against .canvas-wrapper (its nearest positioned ancestor, a sibling of .canvas rather
+// than a child of it) so it stays fixed in this corner regardless of .canvas's own scroll offset.
+// Extra right offset clears .canvas's own vertical scrollbar track, which otherwise sits right
+// under the button.
 .add-menu-wrapper {
   position: absolute;
   top: 10px;
-  right: 10px;
-  z-index: 2;
+  right: 26px;
+  z-index: 3;
 }
 
 .add-button {
@@ -493,6 +518,45 @@ $radius: 8px;
   input {
     width: auto;
     margin: 0;
+  }
+}
+
+// Mirrors the device detail page's own tag-input pattern (see device-detail-page.scss), minus the
+// chip list — a rule's trigger tag is a single value, not a multi-tag editor.
+.tag-input-wrapper {
+  position: relative;
+}
+
+.tag-suggestions {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 10;
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+  background: var(--surface, #fff);
+  border: 1px solid var(--border, #e8eaed);
+  border-radius: 4px;
+  box-shadow: var(--shadow, 0 1px 4px rgba(0, 0, 0, 0.3));
+  max-height: 160px;
+  overflow-y: auto;
+}
+
+.tag-suggestion-item {
+  display: block;
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 8px 10px;
+  font-size: 13px;
+  color: var(--text-primary, #202124);
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--hover, #f1f3f4);
   }
 }
 

@@ -389,10 +389,12 @@
     "removeAction": "Remove action",
     "triggerType": {
       "DEVICE": "Device",
-      "CATEGORY": "Category"
+      "CATEGORY": "Category",
+      "TAG": "Tag"
     },
     "selectDevice": "Select a device…",
     "selectCategory": "Select a category…",
+    "tagPlaceholder": "Type a tag…",
     "conditionLogic": {
       "AND": "All conditions match (AND)",
       "OR": "Any condition matches (OR)"
@@ -443,6 +445,7 @@
     "viewAll": "View all",
     "unreadCount": "{{count}} unread",
     "title": "Notifications",
+    "colDevice": "Device",
     "colMessage": "Message",
     "colSeverity": "Severity",
     "colStatus": "Status",

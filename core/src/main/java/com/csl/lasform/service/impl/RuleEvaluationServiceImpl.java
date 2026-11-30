@@ -54,6 +54,9 @@ public class RuleEvaluationServiceImpl implements RuleEvaluationService {
             rules.addAll(ruleRepository.findByEnabledTrueAndTriggerTypeAndTriggerCategoryIdIn(
                     RuleTriggerType.CATEGORY, device.getCategoryIds()));
         }
+        if (device.getTags() != null && !device.getTags().isEmpty()) {
+            rules.addAll(ruleRepository.findByEnabledTrueAndTriggerTypeAndTriggerTagIn(RuleTriggerType.TAG, device.getTags()));
+        }
         return rules;
     }
 }

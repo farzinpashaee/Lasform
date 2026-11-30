@@ -45,7 +45,7 @@ export type EventSource = 'DEVICE' | 'USER' | 'SYSTEM';
 
 export type PhoneNumberType = 'MOBILE' | 'LANDLINE' | 'FAX' | 'WHATSAPP' | 'TOLL_FREE' | 'OTHER';
 
-export type RuleTriggerType = 'DEVICE' | 'CATEGORY';
+export type RuleTriggerType = 'DEVICE' | 'CATEGORY' | 'TAG';
 
 export type RuleLogicalOperator = 'AND' | 'OR';
 

@@ -1,9 +1,11 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import { Alert } from '../../../core/models/alert.model';
+import { Device } from '../../../core/models/device.model';
 import { AlertService } from '../../../core/services/alert.service';
+import { DeviceService } from '../../../core/services/device.service';
 
 const PAGE_SIZE = 20;
 
@@ -15,6 +17,7 @@ const PAGE_SIZE = 20;
 })
 export class NotificationsPage implements OnInit {
   private readonly alertService = inject(AlertService);
+  private readonly deviceService = inject(DeviceService);
   private readonly transloco = inject(TranslocoService);
 
   protected readonly alerts = signal<Alert[]>([]);
@@ -24,8 +27,17 @@ export class NotificationsPage implements OnInit {
   protected readonly loading = signal(false);
   protected readonly loadError = signal<string | null>(null);
 
+  private readonly devices = signal<Device[]>([]);
+  private readonly deviceMap = computed(() => new Map(this.devices().map((d) => [d.id, d])));
+
   ngOnInit(): void {
     this.loadAlerts();
+    this.deviceService.findAll({ size: 200 }).subscribe({ next: (page) => this.devices.set(page.content), error: () => {} });
+  }
+
+  /** Falls back to the raw id so a device that's since been deleted still shows something. */
+  protected deviceName(deviceId: string): string {
+    return this.deviceMap().get(deviceId)?.name ?? deviceId;
   }
 
   private loadAlerts(): void {

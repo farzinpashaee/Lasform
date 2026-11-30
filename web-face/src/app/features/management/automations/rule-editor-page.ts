@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import { Category } from '../../../core/models/category.model';
@@ -11,6 +11,7 @@ import { Rule, RuleAction, RuleCondition } from '../../../core/models/rule.model
 import { CategoryService } from '../../../core/services/category.service';
 import { DeviceService } from '../../../core/services/device.service';
 import { EvaluationOutcome, RuleService } from '../../../core/services/rule.service';
+import { TagService } from '../../../core/services/tag.service';
 
 /** Which node's config panel is currently showing. */
 type NodeSelection = 'trigger' | { condition: number } | { action: number };
@@ -26,16 +27,22 @@ const ALERT_SEVERITIES: AlertSeverity[] = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
 
 // Default auto-layout geometry — a node's position is only looked up from nodePositions() (set by
 // dragging it); until then it falls back to a position computed from these constants, so newly
-// added nodes always appear in a sensible spot instead of stacked at the origin.
+// added nodes always appear in a sensible spot instead of stacked at the origin. The pipeline
+// grows left-to-right (n8n's own layout): every node starts on the same horizontal line, each one
+// HORIZONTAL_GAP further right than the last.
 //
-// NODE_HEIGHT must match .node's own CSS height exactly (see rule-editor-page.scss) — it's what
-// every port dot, connector endpoint, and the inline "+" button's position is computed from, so a
-// mismatch (the earlier bug) shows up as dots/buttons landing inside a node instead of on its edge.
-const CANVAS_CENTER_X = 320;
-const TRIGGER_Y = 50;
+// NODE_WIDTH/NODE_HEIGHT must match .node's own CSS size exactly (see rule-editor-page.scss) —
+// it's what every port dot, connector endpoint, and the inline "+" button's position is computed
+// from, so a mismatch (an earlier bug, when this was still a vertical layout) shows up as
+// dots/buttons landing inside a node instead of on its edge.
+// Half of NODE_WIDTH plus a margin — the trigger node's own left edge sits at TRIGGER_X -
+// NODE_WIDTH / 2, and a canvas can't scroll to a negative x, so anything smaller here clips the
+// node's left side off before it's ever reachable (the bug this fixes).
+const TRIGGER_X = 120;
+const CANVAS_CENTER_Y = 160;
 const NODE_WIDTH = 160;
 const NODE_HEIGHT = 96;
-const VERTICAL_GAP = 126;
+const HORIZONTAL_GAP = 220;
 
 const DEFAULT_SAMPLE_EVENT = JSON.stringify(
   {
@@ -71,7 +78,7 @@ function blankAction(type: RuleActionType): RuleAction {
 
 @Component({
   selector: 'app-rule-editor-page',
-  imports: [FormsModule, TranslocoPipe],
+  imports: [FormsModule, RouterLink, TranslocoPipe],
   templateUrl: './rule-editor-page.html',
   styleUrl: './rule-editor-page.scss',
 })
@@ -79,6 +86,7 @@ export class RuleEditorPage implements OnInit {
   private readonly ruleService = inject(RuleService);
   private readonly deviceService = inject(DeviceService);
   private readonly categoryService = inject(CategoryService);
+  private readonly tagService = inject(TagService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly transloco = inject(TranslocoService);
@@ -110,6 +118,10 @@ export class RuleEditorPage implements OnInit {
 
   protected readonly devices = signal<Device[]>([]);
   protected readonly categories = signal<Category[]>([]);
+
+  /** Autocomplete suggestions for the trigger tag input — see TagService and setTriggerTag(). */
+  protected readonly triggerTagSuggestions = signal<string[]>([]);
+  private triggerTagDebounceTimer: ReturnType<typeof setTimeout> | undefined;
 
   protected readonly testSampleEventJson = signal(DEFAULT_SAMPLE_EVENT);
   protected readonly testing = signal(false);
@@ -190,20 +202,22 @@ export class RuleEditorPage implements OnInit {
   // --- canvas layout (auto-computed positions + drag overrides) ---
 
   protected triggerPosition(): Point {
-    return this.nodePositions()['trigger'] ?? { x: CANVAS_CENTER_X, y: TRIGGER_Y };
+    return this.nodePositions()['trigger'] ?? { x: TRIGGER_X, y: CANVAS_CENTER_Y };
   }
 
   protected conditionPosition(index: number): Point {
-    return this.nodePositions()[`condition-${index}`] ?? { x: CANVAS_CENTER_X, y: TRIGGER_Y + (index + 1) * VERTICAL_GAP };
+    return (
+      this.nodePositions()[`condition-${index}`] ?? { x: TRIGGER_X + (index + 1) * HORIZONTAL_GAP, y: CANVAS_CENTER_Y }
+    );
   }
 
   protected addConditionPosition(): Point {
     const count = this.rule().conditions.conditions.length;
-    return { x: CANVAS_CENTER_X, y: TRIGGER_Y + (count + 1) * VERTICAL_GAP };
+    return { x: TRIGGER_X + (count + 1) * HORIZONTAL_GAP, y: CANVAS_CENTER_Y };
   }
 
-  /** Actions continue the same single vertical column as the trigger/conditions above them —
-   *  one node directly under the next, never side by side — so index 0 picks up right where the
+  /** Actions continue the same single horizontal line as the trigger/conditions before them —
+   *  one node directly right of the next, never stacked — so index 0 picks up right where the
    *  conditions chain (or the trigger, if there are none) left off. */
   protected actionPosition(index: number): Point {
     const stored = this.nodePositions()[`action-${index}`];
@@ -211,12 +225,12 @@ export class RuleEditorPage implements OnInit {
       return stored;
     }
     const previous = index === 0 ? this.chainEndPosition() : this.actionPosition(index - 1);
-    return { x: previous.x, y: previous.y + VERTICAL_GAP };
+    return { x: previous.x + HORIZONTAL_GAP, y: previous.y };
   }
 
   protected addActionPosition(): Point {
     const last = this.lastChainNodePosition();
-    return { x: last.x, y: last.y + VERTICAL_GAP };
+    return { x: last.x + HORIZONTAL_GAP, y: last.y };
   }
 
   /** Indices of the gaps *between* condition nodes — where the shared AND/OR chip sits. */
@@ -249,7 +263,7 @@ export class RuleEditorPage implements OnInit {
    *  node — always present, so it reads as "add the next step" regardless of how much exists yet. */
   protected inlineAddButtonPosition(): Point {
     const end = this.lastChainNodePosition();
-    return { x: end.x, y: end.y + VERTICAL_GAP / 2 };
+    return { x: end.x + HORIZONTAL_GAP / 2, y: end.y };
   }
 
   protected openInlineAddMenu(): void {
@@ -280,18 +294,19 @@ export class RuleEditorPage implements OnInit {
   }
 
   /** A port dot sits at the exact start/end of every edge — see edgeEndpoint(). */
-  protected edgeEndpoint(position: Point, side: 'top' | 'bottom'): Point {
-    return { x: position.x, y: side === 'top' ? position.y - NODE_HEIGHT / 2 : position.y + NODE_HEIGHT / 2 };
+  protected edgeEndpoint(position: Point, side: 'left' | 'right'): Point {
+    return { x: side === 'left' ? position.x - NODE_WIDTH / 2 : position.x + NODE_WIDTH / 2, y: position.y };
   }
 
-  /** A vertical S-curve, matching n8n's own connectors: pulled straight down from the source and
-   *  straight up into the target, so it's a plain vertical line when the two share an x position
-   *  and bows smoothly sideways (like the reference screenshot) whenever a dragged node doesn't. */
+  /** A horizontal S-curve, matching n8n's own left-to-right connectors: pulled straight out of the
+   *  source's right side and straight into the target's left side, so it's a plain horizontal line
+   *  when the two share a y position and bows smoothly up/down (like the reference screenshot)
+   *  whenever a dragged node doesn't. */
   private pathBetween(from: Point, to: Point): string {
-    const start = this.edgeEndpoint(from, 'bottom');
-    const end = this.edgeEndpoint(to, 'top');
-    const bend = (end.y - start.y) / 2;
-    return `M ${start.x} ${start.y} C ${start.x} ${start.y + bend}, ${end.x} ${end.y - bend}, ${end.x} ${end.y}`;
+    const start = this.edgeEndpoint(from, 'right');
+    const end = this.edgeEndpoint(to, 'left');
+    const bend = (end.x - start.x) / 2;
+    return `M ${start.x} ${start.y} C ${start.x + bend} ${start.y}, ${end.x - bend} ${end.y}, ${end.x} ${end.y}`;
   }
 
   // --- dragging ---
@@ -379,7 +394,14 @@ export class RuleEditorPage implements OnInit {
   // --- trigger ---
 
   protected setTriggerType(type: RuleTriggerType): void {
-    this.rule.update((r) => ({ ...r, triggerType: type, triggerDeviceId: undefined, triggerCategoryId: undefined }));
+    this.rule.update((r) => ({
+      ...r,
+      triggerType: type,
+      triggerDeviceId: undefined,
+      triggerCategoryId: undefined,
+      triggerTag: undefined,
+    }));
+    this.triggerTagSuggestions.set([]);
   }
 
   protected setTriggerDeviceId(id: string): void {
@@ -388,6 +410,32 @@ export class RuleEditorPage implements OnInit {
 
   protected setTriggerCategoryId(id: string): void {
     this.rule.update((r) => ({ ...r, triggerCategoryId: id || undefined }));
+  }
+
+  protected setTriggerTag(tag: string): void {
+    this.rule.update((r) => ({ ...r, triggerTag: tag || undefined }));
+  }
+
+  protected onTriggerTagInputChange(value: string): void {
+    this.setTriggerTag(value);
+    clearTimeout(this.triggerTagDebounceTimer);
+
+    const prefix = value.trim();
+    if (prefix.length < 1) {
+      this.triggerTagSuggestions.set([]);
+      return;
+    }
+    this.triggerTagDebounceTimer = setTimeout(() => {
+      this.tagService.suggest(prefix).subscribe({
+        next: (suggestions) => this.triggerTagSuggestions.set(suggestions),
+        error: () => this.triggerTagSuggestions.set([]),
+      });
+    }, 250);
+  }
+
+  protected selectTriggerTagSuggestion(tag: string): void {
+    this.setTriggerTag(tag);
+    this.triggerTagSuggestions.set([]);
   }
 
   // --- conditions ---
