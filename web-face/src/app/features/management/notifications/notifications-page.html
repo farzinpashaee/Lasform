@@ -4,6 +4,7 @@
   <table class="notifications-table">
     <thead>
       <tr>
+        <th>{{ 'notifications.colDevice' | transloco }}</th>
         <th>{{ 'notifications.colMessage' | transloco }}</th>
         <th>{{ 'notifications.colSeverity' | transloco }}</th>
         <th>{{ 'notifications.colStatus' | transloco }}</th>
@@ -14,19 +15,20 @@
     <tbody>
       @if (loading()) {
         <tr>
-          <td colspan="5" class="state-cell">{{ 'notifications.loading' | transloco }}</td>
+          <td colspan="6" class="state-cell">{{ 'notifications.loading' | transloco }}</td>
         </tr>
       } @else if (loadError()) {
         <tr>
-          <td colspan="5" class="state-cell error">{{ loadError() }}</td>
+          <td colspan="6" class="state-cell error">{{ loadError() }}</td>
         </tr>
       } @else if (alerts().length === 0) {
         <tr>
-          <td colspan="5" class="state-cell">{{ 'notifications.empty' | transloco }}</td>
+          <td colspan="6" class="state-cell">{{ 'notifications.empty' | transloco }}</td>
         </tr>
       } @else {
         @for (alert of alerts(); track alert.id) {
           <tr [class.unread]="alert.status === 'NEW'">
+            <td>{{ deviceName(alert.deviceId) }}</td>
             <td>{{ alert.message || ('notifications.ruleTriggered' | transloco) }}</td>
             <td>
               <span class="severity-chip" [attr.data-severity]="alert.severity">{{ alert.severity }}</span>

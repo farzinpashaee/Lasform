@@ -1,34 +1,37 @@
 <div class="editor-header">
-  <button type="button" class="icon-action-button" [attr.aria-label]="'automations.backToList' | transloco" (click)="cancel()">
+  <a class="back-link" [routerLink]="['/management/automations']">
     <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
-  </button>
-  <input
-    type="text"
-    class="name-input"
-    [ngModel]="rule().name"
-    (ngModelChange)="rule.update((r) => ({ ...r, name: $event }))"
-    [placeholder]="'automations.namePlaceholder' | transloco"
-  />
-  <div class="header-spacer"></div>
-  @if (saveError()) {
-    <span class="save-error">{{ saveError() }}</span>
-  }
-  <span class="enabled-toggle-label">{{ 'automations.colEnabled' | transloco }}</span>
-  <button
-    type="button"
-    class="toggle-switch"
-    role="switch"
-    [attr.aria-checked]="rule().enabled"
-    [attr.aria-label]="'automations.colEnabled' | transloco"
-    [class.on]="rule().enabled"
-    (click)="rule.update((r) => ({ ...r, enabled: !r.enabled }))"
-  >
-    <span class="toggle-thumb"></span>
-  </button>
-  <button type="button" class="action-button secondary" (click)="cancel()">{{ 'common.cancel' | transloco }}</button>
-  <button type="button" class="action-button primary" [disabled]="!canSave()" (click)="save()">
-    {{ (saving() ? 'common.saving' : 'common.saveChanges') | transloco }}
-  </button>
+    <span>{{ 'automations.backToList' | transloco }}</span>
+  </a>
+  <div class="title-row">
+    <input
+      type="text"
+      class="name-input"
+      [ngModel]="rule().name"
+      (ngModelChange)="rule.update((r) => ({ ...r, name: $event }))"
+      [placeholder]="'automations.namePlaceholder' | transloco"
+    />
+    <div class="header-spacer"></div>
+    @if (saveError()) {
+      <span class="save-error">{{ saveError() }}</span>
+    }
+    <span class="enabled-toggle-label">{{ 'automations.colEnabled' | transloco }}</span>
+    <button
+      type="button"
+      class="toggle-switch"
+      role="switch"
+      [attr.aria-checked]="rule().enabled"
+      [attr.aria-label]="'automations.colEnabled' | transloco"
+      [class.on]="rule().enabled"
+      (click)="rule.update((r) => ({ ...r, enabled: !r.enabled }))"
+    >
+      <span class="toggle-thumb"></span>
+    </button>
+    <button type="button" class="action-button secondary" (click)="cancel()">{{ 'common.cancel' | transloco }}</button>
+    <button type="button" class="action-button primary" [disabled]="!canSave()" (click)="save()">
+      {{ (saving() ? 'common.saving' : 'common.saveChanges') | transloco }}
+    </button>
+  </div>
 </div>
 
 @if (loading()) {
@@ -45,7 +48,9 @@
   />
 
   <div class="editor-body">
-    <div class="canvas" #canvasRef (contextmenu)="openCanvasMenu($event, canvasRef)">
+    <div class="canvas-wrapper">
+      <!-- Sits outside the scrollable .canvas (not inside it) specifically so it stays fixed in
+           the same corner of the viewport regardless of how far the canvas itself is scrolled. -->
       <div class="add-menu-wrapper">
         <button type="button" class="add-button" [attr.aria-label]="'automations.addNodeMenu' | transloco" (click)="toggleAddMenu()">
           <span class="material-symbols-outlined" aria-hidden="true">add</span>
@@ -76,6 +81,7 @@
         }
       </div>
 
+      <div class="canvas" #canvasRef (contextmenu)="openCanvasMenu($event, canvasRef)">
       @if (canvasMenu(); as menu) {
         <div class="menu-backdrop" (click)="closeCanvasMenu()" (contextmenu)="closeCanvasMenu()"></div>
         <ul class="dropdown-menu canvas-context-menu" [style.left.px]="menu.x" [style.top.px]="menu.y">
@@ -106,7 +112,7 @@
         }
       </svg>
 
-      <div class="port-dot" [style.left.px]="edgeEndpoint(triggerPosition(), 'bottom').x" [style.top.px]="edgeEndpoint(triggerPosition(), 'bottom').y"></div>
+      <div class="port-dot" [style.left.px]="edgeEndpoint(triggerPosition(), 'right').x" [style.top.px]="edgeEndpoint(triggerPosition(), 'right').y"></div>
 
       <button
         type="button"
@@ -123,8 +129,8 @@
       </button>
 
       @for (condition of rule().conditions.conditions; track $index) {
-        <div class="port-dot" [style.left.px]="edgeEndpoint(conditionPosition($index), 'top').x" [style.top.px]="edgeEndpoint(conditionPosition($index), 'top').y"></div>
-        <div class="port-dot" [style.left.px]="edgeEndpoint(conditionPosition($index), 'bottom').x" [style.top.px]="edgeEndpoint(conditionPosition($index), 'bottom').y"></div>
+        <div class="port-dot" [style.left.px]="edgeEndpoint(conditionPosition($index), 'left').x" [style.top.px]="edgeEndpoint(conditionPosition($index), 'left').y"></div>
+        <div class="port-dot" [style.left.px]="edgeEndpoint(conditionPosition($index), 'right').x" [style.top.px]="edgeEndpoint(conditionPosition($index), 'right').y"></div>
         <button
           type="button"
           class="node condition-node"
@@ -164,7 +170,7 @@
       </button>
 
       @for (action of rule().actions; track $index) {
-        <div class="port-dot" [style.left.px]="edgeEndpoint(actionPosition($index), 'top').x" [style.top.px]="edgeEndpoint(actionPosition($index), 'top').y"></div>
+        <div class="port-dot" [style.left.px]="edgeEndpoint(actionPosition($index), 'left').x" [style.top.px]="edgeEndpoint(actionPosition($index), 'left').y"></div>
         <div
           class="node action-node"
           [class.selected]="isActionSelected($index)"
@@ -192,17 +198,11 @@
             >
               <span class="material-symbols-outlined" aria-hidden="true">arrow_downward</span>
             </button>
-            <button
-              type="button"
-              [attr.aria-label]="'automations.removeAction' | transloco"
-              (click)="removeAction($index); $event.stopPropagation()"
-            >
-              <span class="material-symbols-outlined" aria-hidden="true">close</span>
-            </button>
           </div>
         </div>
       }
 
+      </div>
     </div>
 
     <div class="side-panel">
@@ -227,6 +227,15 @@
             />
             {{ 'automations.triggerType.CATEGORY' | transloco }}
           </label>
+          <label class="radio-row">
+            <input
+              type="radio"
+              name="triggerType"
+              [checked]="rule().triggerType === 'TAG'"
+              (change)="setTriggerType('TAG')"
+            />
+            {{ 'automations.triggerType.TAG' | transloco }}
+          </label>
 
           @if (rule().triggerType === 'DEVICE') {
             <select [ngModel]="rule().triggerDeviceId ?? ''" (ngModelChange)="setTriggerDeviceId($event)">
@@ -235,13 +244,35 @@
                 <option [value]="device.id">{{ device.name }}</option>
               }
             </select>
-          } @else {
+          } @else if (rule().triggerType === 'CATEGORY') {
             <select [ngModel]="rule().triggerCategoryId ?? ''" (ngModelChange)="setTriggerCategoryId($event)">
               <option value="">{{ 'automations.selectCategory' | transloco }}</option>
               @for (category of categories(); track category.id) {
                 <option [value]="category.id">{{ category.name }}</option>
               }
             </select>
+          } @else {
+            <div class="tag-input-wrapper">
+              <input
+                type="text"
+                [ngModel]="rule().triggerTag ?? ''"
+                (ngModelChange)="onTriggerTagInputChange($event)"
+                name="triggerTag"
+                [placeholder]="'automations.tagPlaceholder' | transloco"
+                autocomplete="off"
+              />
+              @if (triggerTagSuggestions().length > 0) {
+                <ul class="tag-suggestions">
+                  @for (suggestion of triggerTagSuggestions(); track suggestion) {
+                    <li>
+                      <button type="button" class="tag-suggestion-item" (click)="selectTriggerTagSuggestion(suggestion)">
+                        {{ suggestion }}
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
           }
         } @else if (selectedCondition(); as condition) {
           <h3>{{ 'automations.conditionsNode' | transloco }}</h3>
@@ -328,6 +359,10 @@
               (ngModelChange)="updateWebhookHeadersText(selectedActionIndex()!, $event)"
             ></textarea>
           }
+          <button type="button" class="add-row-button" (click)="removeAction(selectedActionIndex()!)">
+            <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+            {{ 'automations.removeAction' | transloco }}
+          </button>
         }
       </div>
 

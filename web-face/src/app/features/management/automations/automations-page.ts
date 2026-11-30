@@ -57,14 +57,20 @@ export class AutomationsPage implements OnInit {
     });
   }
 
-  /** "Device 'Simulator'" or "Category 'Vehicles'" — a short human summary of what fires this rule. */
+  /** "Device 'Simulator'", "Category 'Vehicles'", or "Tag 'forklift'" — a short human summary of
+   *  what fires this rule. */
   protected triggerSummary(rule: Rule): string {
     if (rule.triggerType === 'DEVICE') {
       const name = rule.triggerDeviceId ? (this.deviceMap().get(rule.triggerDeviceId)?.name ?? rule.triggerDeviceId) : '—';
       return `${this.transloco.translate('automations.triggerType.DEVICE')}: ${name}`;
     }
-    const name = rule.triggerCategoryId ? (this.categoryMap().get(rule.triggerCategoryId)?.name ?? rule.triggerCategoryId) : '—';
-    return `${this.transloco.translate('automations.triggerType.CATEGORY')}: ${name}`;
+    if (rule.triggerType === 'CATEGORY') {
+      const name = rule.triggerCategoryId
+        ? (this.categoryMap().get(rule.triggerCategoryId)?.name ?? rule.triggerCategoryId)
+        : '—';
+      return `${this.transloco.translate('automations.triggerType.CATEGORY')}: ${name}`;
+    }
+    return `${this.transloco.translate('automations.triggerType.TAG')}: ${rule.triggerTag ?? '—'}`;
   }
 
   protected addRule(): void {

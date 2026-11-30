@@ -44,9 +44,17 @@
             <td>{{ triggerSummary(rule) }}</td>
             <td>{{ rule.actions.length }}</td>
             <td>
-              <label class="enabled-toggle">
-                <input type="checkbox" [checked]="rule.enabled" (change)="toggleEnabled(rule)" />
-              </label>
+              <button
+                type="button"
+                class="toggle-switch"
+                role="switch"
+                [attr.aria-checked]="rule.enabled"
+                [attr.aria-label]="'automations.colEnabled' | transloco"
+                [class.on]="rule.enabled"
+                (click)="toggleEnabled(rule)"
+              >
+                <span class="toggle-thumb"></span>
+              </button>
             </td>
             <td class="actions-column">
               <button

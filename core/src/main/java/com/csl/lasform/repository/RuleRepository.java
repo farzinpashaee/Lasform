@@ -16,4 +16,6 @@ public interface RuleRepository extends MongoRepository<Rule, String> {
 
     List<Rule> findByEnabledTrueAndTriggerTypeAndTriggerCategoryIdIn(
             RuleTriggerType triggerType, Collection<String> triggerCategoryIds);
+
+    List<Rule> findByEnabledTrueAndTriggerTypeAndTriggerTagIn(RuleTriggerType triggerType, Collection<String> triggerTags);
 }

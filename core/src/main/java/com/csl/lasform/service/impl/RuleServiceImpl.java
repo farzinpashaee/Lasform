@@ -55,6 +55,7 @@ public class RuleServiceImpl extends AbstractCrudService<Rule, String> implement
         existing.setTriggerType(incoming.getTriggerType());
         existing.setTriggerDeviceId(incoming.getTriggerDeviceId());
         existing.setTriggerCategoryId(incoming.getTriggerCategoryId());
+        existing.setTriggerTag(incoming.getTriggerTag());
         existing.setConditions(incoming.getConditions());
         existing.setActions(incoming.getActions());
     }
